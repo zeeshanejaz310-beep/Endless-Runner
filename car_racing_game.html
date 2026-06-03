@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>TURBO DASH — Arcade Racer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-yellow: #f5e642;
+    --neon-red: #ff2d55;
+    --neon-cyan: #00f5ff;
+    --asphalt: #1a1a1e;
+    --road: #2b2b35;
+    --lane-mark: #444455;
+    --glow-y: 0 0 10px #f5e642, 0 0 30px #f5e64288;
+    --glow-r: 0 0 10px #ff2d55, 0 0 30px #ff2d5588;
+    --glow-c: 0 0 10px #00f5ff, 0 0 30px #00f5ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
+
+  body {
+    background: var(--asphalt);
+    font-family: 'Orbitron', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px 6px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .logo {
+    font-size: clamp(14px, 4vw, 20px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--neon-yellow);
+    text-shadow: var(--glow-y);
+    text-transform: uppercase;
+  }
+
+  .score-block {
+    text-align: right;
+  }
+
+  .score-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #888;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .score-value {
+    font-size: clamp(18px, 5vw, 26px);
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: var(--glow-c);
+    font-family: 'Share Tech Mono', monospace;
+    line-height: 1;
+  }
+
+  /* ─── GAME CANVAS WRAPPER ─── */
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+  }
+
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+
+  /* ─── OVERLAY ─── */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 14, 0.88);
+    z-index: 20;
+    gap: 14px;
+  }
+
+  #overlay.hidden { display: none; }
+
+  .overlay-title {
+    font-size: clamp(28px, 8vw, 48px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--neon-yellow);
+    text-shadow: var(--glow-y);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .overlay-sub {
+    font-size: clamp(11px, 3vw, 14px);
+    color: #aaa;
+    letter-spacing: 2px;
+    font-family: 'Share Tech Mono', monospace;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .final-score {
+    font-size: clamp(20px, 6vw, 36px);
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: var(--glow-c);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .btn-restart {
+    margin-top: 8px;
+    padding: 14px 40px;
+    background: transparent;
+    border: 2px solid var(--neon-yellow);
+    color: var(--neon-yellow);
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(12px, 3.5vw, 16px);
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: var(--glow-y);
+  }
+
+  .btn-restart:hover, .btn-restart:active {
+    background: var(--neon-yellow);
+    color: #000;
+    box-shadow: var(--glow-y), inset 0 0 20px rgba(0,0,0,0.3);
+    transform: scale(1.05);
+  }
+
+  /* ─── MOBILE CONTROLS ─── */
+  #controls {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px 20px;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-group {
+    display: flex;
+    gap: 10px;
+  }
+
+  .ctrl-btn {
+    width: clamp(60px, 18vw, 80px);
+    height: clamp(56px, 16vw, 72px);
+    background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(20px, 6vw, 28px);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.1s, transform 0.1s, border-color 0.1s;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ctrl-btn:active, .ctrl-btn.pressed {
+    background: rgba(245, 230, 66, 0.18);
+    border-color: var(--neon-yellow);
+    transform: scale(0.93);
+    box-shadow: var(--glow-y);
+    color: var(--neon-yellow);
+  }
+
+  .speed-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .speed-label {
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: #555;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .speed-value {
+    font-size: clamp(14px, 4vw, 18px);
+    font-weight: 700;
+    color: var(--neon-red);
+    text-shadow: var(--glow-r);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* ─── SCANLINES ─── */
+  #game-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 3px,
+      rgba(0,0,0,0.05) 3px,
+      rgba(0,0,0,0.05) 4px
+    );
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  @media (max-height: 680px) {
+    .ctrl-btn { width: 54px; height: 48px; font-size: 18px; }
+    #controls { padding: 8px 16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⬡ Turbo<br>Dash</div>
+  <div class="score-block">
+    <div class="score-label">Score</div>
+    <div class="score-value" id="score-display">00000</div>
+  </div>
+</header>
+
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+
+  <div id="overlay">
+    <div class="overlay-title" id="overlay-title">Turbo Dash</div>
+    <div class="overlay-sub" id="overlay-sub">Dodge traffic. Survive longer. Go fast.</div>
+    <div class="final-score hidden" id="overlay-score"></div>
+    <button class="btn-restart" id="btn-start">Start Engine</button>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="ctrl-group">
+    <div class="ctrl-btn" id="btn-left">◀</div>
+    <div class="ctrl-btn" id="btn-right">▶</div>
+  </div>
+  <div class="speed-indicator">
+    <div class="speed-label">km/h</div>
+    <div class="speed-value" id="speed-display">000</div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-btn" id="btn-up">▲</div>
+    <div class="ctrl-btn" id="btn-down">▼</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ─── CANVAS SETUP ───────────────────────────────────────────────
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('game-wrap');
+
+  let W, H;
+  function resize() {
+    const rect = wrap.getBoundingClientRect();
+    W = canvas.width = rect.width;
+    H = canvas.height = rect.height;
+  }
+  window.addEventListener('resize', () => { resize(); if (!running) drawIdleFrame(); });
+  resize();
+
+  // ─── STATE ──────────────────────────────────────────────────────
+  let running = false, gameOver = false;
+  let score = 0, speed = 0, baseSpeed = 3, maxSpeed = 14;
+  let frame = 0;
+  let animId;
+
+  // ─── ROAD ───────────────────────────────────────────────────────
+  const ROAD_MARGIN = 0.08; // fraction of W
+  let roadLeft, roadRight, roadW, laneW;
+  const LANES = 3;
+  function updateRoad() {
+    roadLeft  = W * ROAD_MARGIN;
+    roadRight = W * (1 - ROAD_MARGIN);
+    roadW  = roadRight - roadLeft;
+    laneW  = roadW / LANES;
+  }
+  function getLaneX(lane) { return roadLeft + laneW * lane + laneW / 2; }
+
+  // ─── DASHES ─────────────────────────────────────────────────────
+  let dashOffset = 0;
+  const DASH_H = 40, DASH_GAP = 60;
+
+  // ─── PLAYER CAR ─────────────────────────────────────────────────
+  const CAR_W = 34, CAR_H = 58;
+  let player = { lane: 1, x: 0, y: 0, vx: 0, targetX: 0 };
+
+  function initPlayer() {
+    updateRoad();
+    player.lane = 1;
+    player.x = getLaneX(1);
+    player.targetX = player.x;
+    player.y = H * 0.72;
+    player.vx = 0;
+  }
+
+  // ─── TRAFFIC ────────────────────────────────────────────────────
+  let traffic = [];
+  const TRAFFIC_COLORS = ['#ff3a3a','#3af5a0','#ffa63a','#a03aff','#3ab0ff','#f5e642'];
+  function spawnTraffic() {
+    const lane = Math.floor(Math.random() * LANES);
+    traffic.push({
+      lane,
+      x: getLaneX(lane),
+      y: -CAR_H - 10,
+      color: TRAFFIC_COLORS[Math.floor(Math.random() * TRAFFIC_COLORS.length)],
+      speed: baseSpeed * (0.5 + Math.random() * 0.6)
+    });
+  }
+
+  // ─── PARTICLES ──────────────────────────────────────────────────
+  let particles = [];
+  function boom(x, y) {
+    for (let i = 0; i < 28; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 5;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        life: 1,
+        r: 3 + Math.random() * 5,
+        color: TRAFFIC_COLORS[Math.floor(Math.random()*TRAFFIC_COLORS.length)]
+      });
+    }
+  }
+
+  // ─── DRAWING HELPERS ────────────────────────────────────────────
+  function drawRoad() {
+    // Grass / sides
+    ctx.fillStyle = '#1a1a1e';
+    ctx.fillRect(0, 0, W, H);
+
+    // Road surface
+    ctx.fillStyle = '#252530';
+    ctx.fillRect(roadLeft, 0, roadW, H);
+
+    // Road edges
+    ctx.strokeStyle = '#f5e642';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#f5e64266';
+    ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(roadLeft, 0); ctx.lineTo(roadLeft, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(roadRight, 0); ctx.lineTo(roadRight, H); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Lane dashes
+    ctx.setLineDash([DASH_H, DASH_GAP]);
+    ctx.lineDashOffset = -dashOffset;
+    ctx.strokeStyle = '#ffffff22';
+    ctx.lineWidth = 2;
+    for (let l = 1; l < LANES; l++) {
+      const lx = roadLeft + laneW * l;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, H); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+
+  function drawCar(x, y, color, isPlayer) {
+    const cw = CAR_W, ch = CAR_H;
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (isPlayer) {
+      // Player: white/silver body
+      ctx.shadowColor = '#00f5ff';
+      ctx.shadowBlur = 14;
+    } else {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+    }
+
+    // Body
+    ctx.fillStyle = isPlayer ? '#e8eaf0' : color;
+    roundRect(ctx, -cw/2, -ch/2, cw, ch, 7);
+    ctx.fill();
+
+    // Roof
+    ctx.fillStyle = isPlayer ? '#a0c8ff' : darken(color, 0.6);
+    roundRect(ctx, -cw/2 + 5, -ch/2 + 12, cw - 10, ch * 0.38, 4);
+    ctx.fill();
+
+    // Windshield
+    ctx.fillStyle = isPlayer ? '#1a2a4a' : 'rgba(0,0,0,0.4)';
+    roundRect(ctx, -cw/2 + 7, -ch/2 + 14, cw - 14, ch * 0.18, 3);
+    ctx.fill();
+
+    // Headlights / Taillights
+    const ltY = isPlayer ? ch/2 - 8 : -ch/2 + 8;
+    const ltColor = isPlayer ? '#ff2d55' : '#fffde0';
+    ctx.fillStyle = ltColor;
+    ctx.shadowColor = ltColor;
+    ctx.shadowBlur = 12;
+    ctx.fillRect(-cw/2 + 4, ltY - 4, 10, 5);
+    ctx.fillRect(cw/2 - 14, ltY - 4, 10, 5);
+
+    // Wheels
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#111';
+    [[-cw/2 - 3, -ch/2 + 10], [cw/2 - 4, -ch/2 + 10],
+     [-cw/2 - 3, ch/2 - 18],  [cw/2 - 4, ch/2 - 18]].forEach(([wx, wy]) => {
+      ctx.fillRect(wx, wy, 7, 14);
+    });
+
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function darken(hex, f) {
+    let r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
+    return `rgb(${~~(r*f)},${~~(g*f)},${~~(b*f)})`;
+  }
+
+  function drawParticles() {
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // ─── COLLISION ──────────────────────────────────────────────────
+  function collides(a, b) {
+    const margin = 6;
+    return Math.abs(a.x - b.x) < (CAR_W - margin) && Math.abs(a.y - b.y) < (CAR_H - margin);
+  }
+
+  // ─── INPUT ──────────────────────────────────────────────────────
+  const keys = { left: false, right: false, up: false, down: false };
+
+  document.addEventListener('keydown', e => {
+    if (!running) return;
+    if (e.key === 'ArrowLeft')  keys.left  = true;
+    if (e.key === 'ArrowRight') keys.right = true;
+    if (e.key === 'ArrowUp')    keys.up    = true;
+    if (e.key === 'ArrowDown')  keys.down  = true;
+    e.preventDefault();
+  });
+  document.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft')  keys.left  = false;
+    if (e.key === 'ArrowRight') keys.right = false;
+    if (e.key === 'ArrowUp')    keys.up    = false;
+    if (e.key === 'ArrowDown')  keys.down  = false;
+  });
+
+  // Mobile buttons
+  function bindBtn(id, key) {
+    const el = document.getElementById(id);
+    const press = e => { e.preventDefault(); keys[key] = true; el.classList.add('pressed'); };
+    const release = e => { e.preventDefault(); keys[key] = false; el.classList.remove('pressed'); };
+    el.addEventListener('touchstart', press, { passive: false });
+    el.addEventListener('touchend',   release, { passive: false });
+    el.addEventListener('mousedown',  press);
+    el.addEventListener('mouseup',    release);
+    el.addEventListener('mouseleave', release);
+  }
+  bindBtn('btn-left',  'left');
+  bindBtn('btn-right', 'right');
+  bindBtn('btn-up',    'up');
+  bindBtn('btn-down',  'down');
+
+  // ─── GAME LOOP ───────────────────────────────────────────────────
+  let spawnTimer = 0, spawnInterval = 80;
+
+  function update() {
+    frame++;
+    updateRoad();
+
+    // Speed ramp
+    const targetSpeed = baseSpeed + Math.min(score / 300, maxSpeed - baseSpeed);
+    speed += (targetSpeed - speed) * 0.02;
+    if (keys.up)   speed = Math.min(speed + 0.15, maxSpeed);
+    if (keys.down) speed = Math.max(speed - 0.2, 1.5);
+
+    // Dash scroll
+    dashOffset = (dashOffset + speed) % (DASH_H + DASH_GAP);
+
+    // Player movement
+    const step = 3.5;
+    if (keys.left)  player.vx -= step;
+    if (keys.right) player.vx += step;
+    player.vx *= 0.75;
+    player.x += player.vx;
+
+    // Clamp to road
+    player.x = Math.max(roadLeft + CAR_W/2 + 2, Math.min(roadRight - CAR_W/2 - 2, player.x));
+
+    // Spawn traffic
+    spawnTimer++;
+    spawnInterval = Math.max(30, 90 - score / 60);
+    if (spawnTimer >= spawnInterval) {
+      spawnTraffic();
+      spawnTimer = 0;
+    }
+
+    // Move traffic
+    traffic.forEach(t => {
+      t.x = getLaneX(t.lane);
+      t.y += speed - t.speed * 0.4 + speed * 0.5;
+    });
+    traffic = traffic.filter(t => t.y < H + 80);
+
+    // Collision
+    for (const t of traffic) {
+      if (collides(player, t)) {
+        boom(player.x, player.y);
+        endGame();
+        return;
+      }
+    }
+
+    // Score
+    score += Math.ceil(speed * 0.15);
+
+    // Particles
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.1;
+      p.life -= 0.025;
+      p.r *= 0.97;
+    });
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawRoad();
+    traffic.forEach(t => drawCar(t.x, t.y, t.color, false));
+    drawCar(player.x, player.y, '#e8eaf0', true);
+    drawParticles();
+  }
+
+  function loop() {
+    if (!running) return;
+    update();
+    draw();
+    updateHUD();
+    animId = requestAnimationFrame(loop);
+  }
+
+  function updateHUD() {
+    document.getElementById('score-display').textContent = String(score).padStart(5, '0');
+    document.getElementById('speed-display').textContent = String(Math.round(speed * 18)).padStart(3, '0');
+  }
+
+  // ─── GAME FLOW ───────────────────────────────────────────────────
+  function startGame() {
+    score = 0; speed = 0; frame = 0;
+    spawnTimer = 0; spawnInterval = 80;
+    traffic = []; particles = [];
+    initPlayer();
+    updateRoad();
+    hideOverlay();
+    running = true;
+    gameOver = false;
+    cancelAnimationFrame(animId);
+    loop();
+  }
+
+  function endGame() {
+    running = false;
+    gameOver = true;
+    cancelAnimationFrame(animId);
+    // draw particles last frame
+    draw();
+    setTimeout(() => showGameOver(), 400);
+  }
+
+  function showGameOver() {
+    document.getElementById('overlay-title').textContent = 'Game Over';
+    document.getElementById('overlay-sub').textContent = 'You crashed. Try again.';
+    const sc = document.getElementById('overlay-score');
+    sc.textContent = `Score: ${String(score).padStart(5,'0')}`;
+    sc.classList.remove('hidden');
+    document.getElementById('btn-start').textContent = 'Restart';
+    showOverlay();
+  }
+
+  function showOverlay() {
+    document.getElementById('overlay').classList.remove('hidden');
+  }
+
+  function hideOverlay() {
+    document.getElementById('overlay').classList.add('hidden');
+  }
+
+  function drawIdleFrame() {
+    updateRoad();
+    ctx.clearRect(0,0,W,H);
+    drawRoad();
+    initPlayer();
+    drawCar(player.x, player.y, '#e8eaf0', true);
+  }
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+
+  // ─── INIT ────────────────────────────────────────────────────────
+  resize();
+  drawIdleFrame();
+})();
+</script>
+</body>
+</html>
